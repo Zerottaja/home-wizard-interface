@@ -1,0 +1,2 @@
+pip_system_certs==5.3
+websockets==17.4

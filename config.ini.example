@@ -1,0 +1,23 @@
+[device]
+# IP address or hostname of the HomeWizard P1 meter
+host = <local IP>
+port = 443
+
+# DNS name from the device certificate's SAN (the cert isn't valid for the IP)
+cert_name = 5c2faf4b33c2.p1dongle.device.homewizard.energy
+
+# HomeWizard CA certificate used to verify the device
+ca_file = /etc/ca-certificates/trust-source/anchors/homewizard-ca-cert-56d062ef8e71d1038f464ea905d42fc6.pem
+
+# API token (secret - keep this file private)
+token = <TOKEN>
+
+[connection]
+# WebSocket endpoint path
+path = /api/ws
+
+# Topic to subscribe to
+topic = measurement
+
+# Seconds to wait before reconnecting after a connection drop
+reconnect_delay = 5
