@@ -144,6 +144,48 @@ sqlite3 measurement-db/measurements.sqlite3 \
   "SELECT timestamp, power_w, voltage_l1_v FROM measurement ORDER BY id DESC LIMIT 10;"
 ```
 
+## Storage growth
+
+With continuous logging, the database grows by roughly **23 MB per day** for
+the P1 meter data used during development:
+
+| Measurement | Value |
+| --- | --- |
+| Median interval between measurements | 2.999 s |
+| Rows per day | 28,800 |
+| Storage per row (table + indexes) | ~790 bytes |
+| Estimated growth | ~22.8 MB/day (21.7 MiB/day) |
+| Estimated growth per week | ~160 MB |
+| Estimated growth per year | ~8.3 GB |
+| 90-day retention steady state | ~2.0 GB |
+
+The per-row cost consists of approximately 684 bytes for the `measurement`
+table and 106 bytes for its three indexes (`measurement_received_at_idx`,
+`measurement_timestamp_idx`, and the unique `(unique_id, timestamp)` index).
+
+These figures were measured as follows:
+
+1. The interval is the median difference between consecutive `received_at`
+   values in a continuous logging run. The arithmetic mean over the whole
+   table is not representative because gaps between separate runs (device
+   offline, script restarted) heavily skew it.
+2. The row size was measured by copying the database, inserting 100,000 rows
+   with the same field shape, running `VACUUM`, and comparing SQLite `dbstat`
+   page sizes before and after. Indexes are included in the result.
+
+The general formula is:
+
+```text
+rows per day = 86,400 / interval_seconds
+growth per day = rows per day * bytes_per_row
+```
+
+Actual growth depends on which optional API fields the smart meter provides.
+Rows with extra fields, such as externally connected gas or water meters in the
+`raw` JSON, are larger. The `raw` column is the largest single contributor per
+row. WAL files add temporary overhead while the logger is running but are
+checkpointed on a clean shutdown.
+
 ## Cleaning up old measurements
 
 `cleanup-measurements.py` takes the retention period in days as a positional
