@@ -18,6 +18,7 @@ The project contains two independent scripts:
 - A HomeWizard device with API v2 support (check the vendor documentation)
 - Network access to the HomeWizard device
 - The device API token and the manufacturer-provided CA certificate
+- systemd, if you want to install it as a service (for example Raspberry Pi OS)
 
 ## Installation
 
@@ -144,6 +145,38 @@ sqlite3 measurement-db/measurements.sqlite3 \
   "SELECT timestamp, power_w, voltage_l1_v FROM measurement ORDER BY id DESC LIMIT 10;"
 ```
 
+## Installing as a systemd service
+
+On Raspberry Pi OS (or another systemd-based distribution), the included
+`install-service.sh` script installs the logger as a system service that starts
+at boot:
+
+```bash
+sudo ./install-service.sh
+```
+
+The service runs as the user that invoked `sudo`. Use `--user USER` to run it as
+a different user, or `--dry-run` to print the generated unit file without
+installing anything. The script checks that the virtual environment and
+`config.ini` exist and that the service user can read the configuration.
+
+The generated unit discards the logger's stdout, which contains one line per
+measurement, and keeps stderr in the systemd journal. It starts after
+`network-online.target`, restarts the process if it fails, and is enabled at
+boot.
+
+```bash
+systemctl status home-wizard-interface
+journalctl -u home-wizard-interface -f
+```
+
+Uninstall with:
+
+```bash
+sudo systemctl disable --now home-wizard-interface
+sudo rm /etc/systemd/system/home-wizard-interface.service
+```
+
 ## Storage growth
 
 With continuous logging, the database grows by roughly **23 MB per day** for
@@ -215,6 +248,7 @@ is sufficient.
 ```text
 home-wizard-interface.py   Logger
 cleanup-measurements.py    Retention cleanup
+install-service.sh         systemd service installer
 config.ini.example         Configuration template
 requirements.txt           Python dependencies
 README.md                  This file
