@@ -95,6 +95,7 @@ CREATE TABLE IF NOT EXISTS measurement (
     UNIQUE (unique_id, timestamp)
 );
 CREATE INDEX IF NOT EXISTS measurement_timestamp_idx ON measurement (timestamp);
+CREATE INDEX IF NOT EXISTS measurement_received_at_idx ON measurement (received_at);
 """
 
 INSERT_SQL = (
@@ -138,6 +139,7 @@ def init_db(path):
     conn = sqlite3.connect(path)
     conn.execute("PRAGMA journal_mode = WAL")
     conn.execute("PRAGMA synchronous = NORMAL")
+    conn.execute("PRAGMA busy_timeout = 5000")
     conn.executescript(SCHEMA)
     conn.commit()
     return conn
