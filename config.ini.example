@@ -21,3 +21,10 @@ topic = measurement
 
 # Seconds to wait before reconnecting after a connection drop
 reconnect_delay = 5
+
+[database]
+# Directory for the SQLite database, relative to this script (absolute allowed)
+directory = /var/lib/home-wizard-interface/
+
+# Database file name
+filename = measurements.db
